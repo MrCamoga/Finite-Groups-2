@@ -18,3 +18,6 @@ def ASL(n,k):
     assert(isprime(k))
     G = SL(n,k)
     return Semidirect(G.field,G, lambda g,v: G[G.inverse(g)][v])
+
+def Frobenius(q):
+    return AGL(1,q)

@@ -22,6 +22,9 @@ def iter_rows(G):
         yield row
 
 def saveImage(G,file):
+    createImage(G).save(file)
+
+def createImage(G):
     assert(G.card < 20000)
     
-    png.from_array(iter_rows(G), 'RGB', {'width': len(G), 'height': len(G)}).save(file)
+    return png.from_array(iter_rows(G), 'RGB', {'width': len(G), 'height': len(G)})

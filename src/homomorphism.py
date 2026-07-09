@@ -57,6 +57,10 @@ class Morphism():
         assert(self.isSurjective())
         return Morphism(self.codomain(),self.domain(), image=[self._f.index(i) for i in range(len(self.codomain()))])
 
+    #def retraction(self):
+    #   assert(self.isInjective())
+    #  return Morphism(self.image(),self.domain(), {self[i]:i for i in self.image()})
+
     def inverse(self):
         assert(self.isInjective())
 ##        return self.__class__(self.codomain(), self.domain(), {self[i]:i for i in self.domain()}) # Crashea si no es sobreyectiva porque no genera el codominio

@@ -13,7 +13,7 @@ class Quotient(Group):
         self.reprs = [0]
         self.G = G
         self.N = N
-        self.abelian = None
+        self.abelian = None # iff G'<=N
         self.cyclic = None
         self.simple = None
         self.id = 0

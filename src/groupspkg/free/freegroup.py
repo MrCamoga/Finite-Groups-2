@@ -27,6 +27,9 @@ class FreeGroup():
     def generators(self):
         return self.__X
 
+    def identity(self):
+        return FreeGroupElement(self,[])
+
     def __truediv__(self,R):
         return Presentation(self,R) # finitely presented group
 
@@ -55,35 +58,27 @@ class Presentation():
             
     """
     def ToddCoxeter(self,H:list,maxsize=10000):
-        X = [g for x in self.generators() for g in (x,x**-1)]
-        relations = [X.index(i) for r in self.relations() for i in r.unpackWord()] # X indices for each relation
+        X = [g for x in self.generators() for g in (x,x**-1)] + [self.__group.identity()]
+        R = [[]+[X.index(i) for i in r.unpackWord()] for r in self.relations()] # X indices for each relation
         subgroupgens = [[X.index(i) for i in h.unpackWord()] for h in H] # X indices for each subgroup gen
         
-        cosets = dict()                         # action of generators (X) and relations (R) on cosets
-        sub = [[None]*len(h) for h in subgroupgens]     # action of partial subgroup gens on cosets
-        queue = []                                      # queue to store relations to resolve
+        Cx = dict()                         # action of generators (X) on cosets
+        Cr = dict()                         # action of relations (R) on cosets
+        Ch = list()
         numcosets = 0
         collisions = set() # store collisions (i,j)
-        rowlen = len(X)+len(relations)
 
         # initial pointers
-        offset = list(accumulate([len(X)]+[w.wordLength() for w in self.relations()]))
-        initial = [] # (cosetid,start,end)
-        for i in range(len(offset)-1):
-            initial.append((offset[i],offset[i+1]-1))
-
-        
-        pointers = set() # open pointers
+        opened = dict() # pointers[cosetid][relid] = (start,end)
 
         def addCoset():
-            nonlocal cosets, numcosets
-            cosets[numcosets] = [None]*rowlen
-            for p in initial:
-                cosets[numcosets][p[1]] = numcosets
-                pointers.add((numcosets,p[0],p[1]-1))
+            nonlocal Cx, Cr, numcosets, opened
+            Cx[numcosets] = [None]*(len(X)-1)
+            Cr[numcosets] = [[numcosets]+[None]*(len(r)-1)+[numcosets] for r in R]
+            opened[numcosets] = {i: (0,len(r)) for i,r in enumerate(R)}
             numcosets += 1
 
-        def resolveCollision():
+        """def resolveCollision():
             while len(collisions) > 0:
                 i,j = collisions.pop()
                 if i > j:
@@ -95,31 +90,54 @@ class Presentation():
                     for k,x in enumerate(row):
                         if x == j:
                             row[k]=i # todo check new relation and propagate
-
+        """
+        
         def printCosets():
-            nonlocal cosets, X, relations
-            print("\t","\t".join(repr(x) for x in X), "\t", "\t".join(repr(x) for x in itemgetter(*relations)(X)))
-            for k,v in sorted(cosets.items()):
-                print(k,"\t","\t".join(str(x) for x in v))
+            nonlocal Cr, Cx, X, R
+            print(R)
+            print("\t","\t".join(repr(x) for x in X[:-1]), "\t|", "\t|".join("\t".join(repr(x) for x in itemgetter(*r)(X)) for r in R))
+            for k in sorted(Cx.keys()):
+                print(k,"\t","\t".join(str(x) for x in Cx[k]),"\t|","\t|".join("\t".join(str(x) for x in cr[1:]) for cr in Cr[k]))
 
             
 
         addCoset()
-        printCosets()
+        Cx[0][0] = 0
+        Cx[0][1] = 0
+        Cx[0][2] = 0
+        Cx[0][3] = 0
 
-        for c,i,j in pointers:
-            x0 = cosets[c][relations[i]]
-            if x0 != None:
-                cosets[c][i] = x0
-                i+=1
-            x1 = cosets[cosets[c][j]][relations[j]^1]
-            if x1 != None:
-                j -= 1
-                cosets[c][j] = x1
-            if j < i: # new data
+        changed = False
+        """while True:
+            changed = False
+            for c in pointers.keys():
+                for r,i,j in list(pointers[c]):
+                    i2,j2 = i,j
+                    x0 = Cx[Cr[c][r][i2]][R[r][i2]]
+                    x1 = Cx[Cr[c][r][j2]][R[r][j2-1]^1]
+                    if x0 != None:
+                        i2+=1
+                        Cr[c][r][i2] = x0
+                        changed = True
+                    if x1 != None and i<= j:
+                        j2 -= 1
+                        Cr[c][r][j2] = x1
+                        changed = True
+                    else: # new data
+                        continue
+                    printCosets()
+                    pointers[c].remove((r,i,j))
+                    if i2==j2 and Cr[c][r][i2] is not None:
+                        continue
+                    if j2 >= i2:
+                        pointers[c].add((r,i2,j2))
+            if not changed:
+                break
+        """
+        printCosets()
+         
                 
-                
-        return offset, pointers
+        return opened
 
     def generators(self):
         return self.__X
